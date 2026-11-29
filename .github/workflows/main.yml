@@ -25,7 +25,8 @@ jobs:
         
           python -m pip install --only-binary :all: --require-hashes -r requirements.txt
 
-      - name: Run tests
+           - name: Run tests
         env:
           PYTHONPATH: src
+          HEADLESS: "1"
         run: python -m pytest -v tests/
