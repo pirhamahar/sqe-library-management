@@ -1,0 +1,362 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibraryHub - Book Catalog</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 0 20px;
+            background: #f5f7fa;
+            color: #222;
+        }
+
+        h1, h2 {
+            color: #243b53;
+        }
+
+        .panel {
+            background: white;
+            padding: 22px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px #00000012;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-weight: 600;
+        }
+
+        input {
+            padding: 11px;
+            border: 1px solid #ccd4dd;
+            border-radius: 5px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: 0;
+            border-radius: 5px;
+            background: #1769aa;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #10558d;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #e1e6eb;
+        }
+
+        th {
+            background: #eaf0f6;
+        }
+
+        #message {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .error {
+            color: #c62828;
+        }
+
+        .success {
+            color: #187a39;
+        }
+
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <h1>LibraryHub</h1>
+    <p>Manage books and borrow available copies.</p>
+
+    <section class="panel">
+        <h2>Add a New Book</h2>
+
+        <form id="book-form" novalidate>
+            <div class="form-grid">
+
+                <div class="form-field">
+                    <label for="title-input">Book Title</label>
+                    <input
+                        id="title-input"
+                        placeholder="Book Title"
+                        required
+                    >
+                </div>
+
+                <div class="form-field">
+                    <label for="isbn-input">ISBN</label>
+                    <input
+                        id="isbn-input"
+                        placeholder="13-digit ISBN"
+                        required
+                    >
+                </div>
+
+                <div class="form-field">
+                    <label for="author-input">Author</label>
+                    <input
+                        id="author-input"
+                        placeholder="Author"
+                        required
+                    >
+                </div>
+
+                <div class="form-field">
+                    <label for="copies-input">Total Copies</label>
+                    <input
+                        id="copies-input"
+                        type="number"
+                        min="0"
+                        placeholder="Total Copies"
+                        required
+                    >
+                </div>
+
+            </div>
+
+            <p>
+                <button id="add-btn" type="submit">Add Book</button>
+            </p>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Borrow a Book</h2>
+
+        <div class="form-field">
+            <label for="member-id-input">Member ID</label>
+            <input
+                id="member-id-input"
+                value="member-001"
+                placeholder="Member ID"
+            >
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Book Catalog</h2>
+
+        <div style="overflow-x:auto">
+            <table id="book-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>ISBN</th>
+                        <th>Author</th>
+                        <th>Available Copies</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="book-table-body"></tbody>
+            </table>
+        </div>
+
+        <p id="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <script>
+        window.__apiCallCount = 0;
+
+        async function apiFetch(url, options = {}) {
+            window.__apiCallCount++;
+            return fetch(url, options);
+        }
+
+        const message = document.getElementById("message");
+        const tableBody = document.getElementById("book-table-body");
+
+        function showMessage(text, isError = false) {
+            message.textContent = text;
+            message.className = isError ? "error" : "success";
+        }
+
+        async function loadBooks() {
+            try {
+                const response = await apiFetch("/books");
+
+                if (!response.ok) {
+                    throw new Error("Could not load books");
+                }
+
+                const books = await response.json();
+
+                tableBody.replaceChildren();
+
+                books.forEach(book => {
+                    const row = document.createElement("tr");
+                    row.id = `row-${book.isbn}`;
+
+                    [book.title, book.isbn, book.author].forEach(value => {
+                        const cell = document.createElement("td");
+                        cell.textContent = value;
+                        row.appendChild(cell);
+                    });
+
+                    const copiesCell = document.createElement("td");
+                    copiesCell.id = `available-copies-${book.isbn}`;
+                    copiesCell.textContent = book.available_copies;
+                    row.appendChild(copiesCell);
+
+                    const actionCell = document.createElement("td");
+                    const borrowButton = document.createElement("button");
+
+                    borrowButton.id = `borrow-${book.isbn}`;
+                    borrowButton.textContent = "Borrow";
+
+                    borrowButton.addEventListener(
+                        "click",
+                        () => borrowBook(book.isbn)
+                    );
+
+                    actionCell.appendChild(borrowButton);
+                    row.appendChild(actionCell);
+
+                    tableBody.appendChild(row);
+                });
+
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        document.getElementById("book-form")
+            .addEventListener("submit", async event => {
+
+                event.preventDefault();
+
+                const title = document.getElementById("title-input").value.trim();
+                const isbn = document.getElementById("isbn-input").value.trim();
+                const author = document.getElementById("author-input").value.trim();
+                const copiesValue = document.getElementById("copies-input").value;
+
+                if (!title || !isbn || !author || copiesValue === "") {
+                    showMessage("Please fill in all book fields.", true);
+                    return;
+                }
+
+                const copies = Number(copiesValue);
+
+                if (!Number.isInteger(copies) || copies < 0) {
+                    showMessage(
+                        "Copies must be a non-negative whole number.",
+                        true
+                    );
+                    return;
+                }
+
+                try {
+                    const response = await apiFetch("/books", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            title,
+                            isbn,
+                            author,
+                            total_copies: copies
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(
+                            result.error || "Could not add book"
+                        );
+                    }
+
+                    event.target.reset();
+
+                    showMessage("Book added successfully.");
+                    await loadBooks();
+
+                } catch (error) {
+                    showMessage(error.message, true);
+                }
+            });
+
+        async function borrowBook(isbn) {
+            const memberId = document
+                .getElementById("member-id-input")
+                .value.trim();
+
+            if (!memberId) {
+                showMessage("Please enter a Member ID.", true);
+                return;
+            }
+
+            try {
+                const response = await apiFetch(
+                    `/members/${encodeURIComponent(memberId)}/borrow`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({ isbn })
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.error === "No available copies"
+                            ? "No copies available"
+                            : result.error || "Borrow failed"
+                    );
+                }
+
+                showMessage("Book borrowed successfully.");
+                await loadBooks();
+
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        loadBooks();
+    </script>
+</body>
+</html>

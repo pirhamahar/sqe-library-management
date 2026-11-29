@@ -1,4 +1,6 @@
 
+import time
+
 from flask import Flask, jsonify, request
 
 from libraryhub.library import Library, fine_tier, validate_isbn
@@ -54,6 +56,10 @@ def create_app(library=None):
 
         return jsonify(book_details[isbn]), 201
 
+    @app.route("/books", methods=["GET"])
+    def list_books():
+        return jsonify(list(book_details.values())), 200
+
     @app.route("/books/<isbn>", methods=["GET"])
     def get_book(isbn):
         book = book_details.get(isbn)
@@ -65,6 +71,7 @@ def create_app(library=None):
 
     @app.route("/members/<member_id>/borrow", methods=["POST"])
     def borrow_book(member_id):
+        time.sleep(1)
         data = request.get_json(silent=True)
 
         if not isinstance(data, dict) or not isinstance(data.get("isbn"), str):
@@ -147,3 +154,4 @@ app = create_app()
 
 if __name__ == "__main__":
     app.run(debug=True)
+

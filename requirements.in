@@ -3,3 +3,5 @@ pytest-mock
 pytest-cov
 flask
 requests
+
+selenium
