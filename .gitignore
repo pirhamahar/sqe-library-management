@@ -67,3 +67,11 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Python cache and test coverage
+__pycache__/
+*.py[cod]
+.coverage
+.coverage.*
+.pytest_cache/
+htmlcov/
